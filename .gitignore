@@ -1,0 +1,24 @@
+# Build outputs
+build/
+out/
+cmake-build-*/
+
+# Compiled binaries & libraries
+*.exe
+*.dll
+*.so
+*.dylib
+*.a
+*.lib
+*.obj
+*.o
+
+# IDE & local caches
+.vscode/
+.cache/
+compile_commands.json
+
+# Temporary audit bundles
+repo-review.txt
+sdlc-audit.txt
+repomix-output.xml
