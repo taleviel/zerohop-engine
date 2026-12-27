@@ -11,6 +11,7 @@ option(ZEROHOP_ENABLE_AVX2 "Enable AVX2/FMA SIMD kernels on x86_64" ON)
 # 1. SIMD Kernel Static Library (Leaf target: AVX2/FMA flags stay isolated here)
 add_library(zerohop_simd STATIC
     src/core/simd_stub.cpp
+    src/simd/distance.cpp
 )
 
 target_include_directories(zerohop_simd
@@ -21,13 +22,17 @@ target_include_directories(zerohop_simd
 if(MSVC)
     target_compile_options(zerohop_simd PRIVATE /W4 /WX /permissive-)
     if(ZEROHOP_ENABLE_AVX2 AND (CMAKE_SYSTEM_PROCESSOR MATCHES "AMD64|x86_64"))
-        target_compile_options(zerohop_simd PRIVATE /arch:AVX2)
+        set_source_files_properties(src/simd/distance.cpp PROPERTIES
+            COMPILE_OPTIONS /arch:AVX2
+        )
         target_compile_definitions(zerohop_simd PUBLIC ZEROHOP_HAS_AVX2=1)
     endif()
 else()
     target_compile_options(zerohop_simd PRIVATE -Wall -Wextra -Wpedantic -Werror)
     if(ZEROHOP_ENABLE_AVX2 AND (CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64"))
-        target_compile_options(zerohop_simd PRIVATE -mavx2 -mfma)
+        set_source_files_properties(src/simd/distance.cpp PROPERTIES
+            COMPILE_OPTIONS "-mavx2;-mfma"
+        )
         target_compile_definitions(zerohop_simd PUBLIC ZEROHOP_HAS_AVX2=1)
     endif()
 endif()
@@ -63,4 +68,15 @@ if(BUILD_TESTING)
         target_compile_options(zerohop_smoke_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
     endif()
     add_test(NAME zerohop_smoke_test COMMAND zerohop_smoke_test)
+
+    add_executable(zerohop_distance_test
+        tests/unit/distance_test.cpp
+    )
+    target_link_libraries(zerohop_distance_test PRIVATE zerohop_simd)
+    if(MSVC)
+        target_compile_options(zerohop_distance_test PRIVATE /W4 /WX /permissive-)
+    else()
+        target_compile_options(zerohop_distance_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    endif()
+    add_test(NAME zerohop_distance_test COMMAND zerohop_distance_test)
 endif()
